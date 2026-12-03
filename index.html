@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zerve.ai 用户行为分析 · 为什么停在发布前</title>
+<meta name="description" content="基于 4,771 名用户、40.9 万条行为记录，逐层分析 Zerve.ai 用户为什么跑通计算却不发布作品：漏斗、群体画像、三层下钻与行动建议。">
+<link rel="stylesheet" href="styles.css">
+<noscript><style>.reveal{opacity:1!important}</style></noscript>
+</head>
+<body>
+<div id="tip" class="tip"></div>
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <div class="brand"><span class="dot"></span>ZERVE / 用户行为分析</div>
+    <div class="nav-links">
+      <a href="#context">背景</a><a href="#question">问题</a><a href="#data">数据</a>
+      <a href="#funnel">卡点</a><a href="#profile">画像</a><a href="#drill">下钻</a>
+      <a href="#conclusion">结论</a><a href="#appendix">附录</a>
+    </div>
+  </div>
+  <div class="progress"></div>
+</nav>
+
+<main>
+<!-- HERO -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Zerve.ai · 用户行为分析</span>
+        <h1>跑得通，<br><span class="grad">为什么停在发布前</span></h1>
+        <p class="lead">Zerve.ai 是一个用 AI 帮用户搭数据应用的在线工具。用户可以让 Agent（产品里的 AI 助手）建块、跑计算，也可以自己手动编排。</p>
+        <p class="lead" style="font-size:17px">数据里有三个数字：4,771 名用户进入，523 人跑通计算，20 人发布作品。这份报告不急着解释它，而是按分析过程走一遍：先交代业务，再确认数据，随后定位卡点、拆解原因，最后给出行动建议。</p>
+        <div class="maker-note"><span class="maker-label">制作说明</span><span class="maker-text">本页<b class="maker-own">图表与数据分析均由本人完成</b>；<b class="maker-ai">AI 仅用于网站搭建</b>。</span></div>
+        <div class="hero-meta">
+          <span class="tag"><b>PostHog</b> · 行为日志</span><span class="tag"><b>MySQL 8</b> · 清洗与分析</span>
+          <span class="tag"><b>Power BI</b> · 看板</span><span class="tag"><b>2025-09 → 2025-12</b></span>
+        </div>
+        <div class="scroll-cue"><span class="bar"></span>从背景开始，逐步看完整推导</div>
+      </div>
+      <aside class="hero-panel reveal">
+        <div class="ph"><span>核心漏斗</span><span>2025.09–12</span></div>
+        <div class="hero-kpis">
+          <div class="hk"><div class="v"><span data-count="4771">4,771</span></div><div class="l">进入产品的用户</div></div>
+          <div class="hk"><div class="v"><span data-count="523">523</span></div><div class="l">跑通计算</div></div>
+          <div class="hk"><div class="v"><span data-count="20">20</span></div><div class="l">发布作品</div></div>
+          <div class="hk"><div class="v">3.8%</div><div class="l">跑通 → 发布</div></div>
+        </div>
+        <div class="hero-callout">这组数字是全文的起点：<b>4,771</b> 人进入，<b>523</b> 人跑通，<b>20</b> 人发布。后面每一节都在解释：这段落差为什么发生，能不能被干预。</div>
+      </aside>
+    </div>
+  </div>
+</header>
+
+<!-- CONTEXT -->
+<section id="context">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">01 / 背景</span>
+      <h2>先弄清楚：<br><span class="accent">Zerve 靠什么把用户价值做实</span></h2>
+      <p class="lead">Zerve.ai 是一个 AI 辅助搭建数据应用与工作流画布的在线软件。工作流画布可以理解为一个工作区：用户把计算步骤像积木一样连起来，形成可运行的应用。</p>
+      <p class="lead" style="font-size:17px">在 Zerve 里，用户可以跟 Coder Agent（负责写代码、建块的 AI 助手）对话，也可以自己手动建块、连线、预览成品。</p>
+      <p class="section-why"><b>为什么先讲这个：</b>不了解产品怎么用，后面的“跑通”“发布”“部署”就只是三个词。</p>
+    </div>
+    <div class="pipeline reveal">
+      <div class="step"><div class="sn">STEP 01</div><div class="st">起步</div><div class="sd">模板、克隆、导入，或直接跟 Agent 对话。路径不唯一，用户可以跳步，也可以回流。</div></div>
+      <div class="step"><div class="sn">STEP 02</div><div class="st">跑通计算</div><div class="sd">画布里的计算块真正跑出结果。用户第一次确认“这东西能用”。</div></div>
+      <div class="step"><div class="sn">STEP 03</div><div class="st">发布作品</div><div class="sd">把画布发布为应用或社区作品，让结果可以被别人使用或复用。</div></div>
+      <div class="step"><div class="sn">STEP 04</div><div class="st">部署上线</div><div class="sd">把应用部署成可访问的服务。人数最少，属于更往后的一步。</div></div>
+    </div>
+    <div class="grid-8-4" style="margin-top:22px">
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>为什么把“发布”单独拿出来看</h3><div class="sub">跑通和发布，对业务不是一回事</div></div></div>
+        <p>跑通只说明这一次计算成功；发布说明用户愿意把结果交给别人使用或复用。前者更像一次试用，后者更接近作品交付。</p>
+        <p>如果大量用户停在跑通，产品就容易停留在“一次性计算工具”的层面。这个判断不是数据结论，而是本报告选择“发布”作为结果指标的业务理由。</p>
+        <div class="callout blue" style="margin-bottom:0">本报告要回答的问题只有一个：<b>用户为什么停在跑通之后，没有走到发布？</b></div>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>这份报告怎么读</h3><div class="sub">按分析过程展开，不先给结论</div></div></div>
+        <table class="tbl">
+          <tbody>
+            <tr><td>第 2 节</td><td>把问题拆成四个可验证的小问题</td></tr>
+            <tr><td>第 3 节</td><td>确认数据能回答什么、不能回答什么</td></tr>
+            <tr><td>第 4 节</td><td>用漏斗定位卡点</td></tr>
+            <tr><td>第 5 节</td><td>用画像看谁停住了</td></tr>
+            <tr><td>第 6 节</td><td>用三层下钻找原因</td></tr>
+            <tr><td>第 7 节</td><td>给出结论与行动建议</td></tr>
+          </tbody>
+        </table>
+        <p class="chart-note">术语第一次出现时会用一句话解释；SQL、清洗规则、DAX 统一放在附录。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUESTION -->
+<section id="question">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">02 / 问题</span>
+      <h2>要回答的不是“发布率低不低”，<br>而是<span class="accent">“卡在哪、为什么”</span></h2>
+      <p class="lead">3.8% 只是一个结果。要让它变成可执行的判断，至少要拆成四个问题。每个问题都对应一组数据，也对应一个容易犯的误判。</p>
+      <p class="section-why"><b>为什么先拆问题：</b>直接给结论，容易把相关关系当成原因；先拆问题，才能知道每个结论的证据来自哪里。</p>
+    </div>
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>四个分析问题</h3><div class="sub">从定位到归因，再到排除替代解释</div></div><span class="panel-tag">ANALYSIS QUESTIONS</span></div>
+      <table class="tbl">
+        <thead><tr><th>问题</th><th>为什么问</th><th>用什么回答</th></tr></thead>
+        <tbody>
+          <tr><td>卡在哪一段？</td><td>不知道断层位置，就不知道先修哪。</td><td>6 节点触达漏斗</td></tr>
+          <tr><td>谁停住了？</td><td>人群特征决定这是产品问题、引流问题，还是操作问题。</td><td>发布者与跑通者的群体画像</td></tr>
+          <tr><td>为什么停住？</td><td>只有找到可干预的行为，建议才能落地。</td><td>三层下钻：动作深度、回访、首次会话</td></tr>
+          <tr><td>是不是额度？</td><td>额度是最容易被想到、也最容易被误判的解释。</td><td>有 / 无超限用户的发布率对比</td></tr>
+        </tbody>
+      </table>
+      <div class="callout blue" style="margin-bottom:0">先说明分析边界：这是行为日志分析，不是因果实验。它能说明谁和什么行为一起出现，不能直接证明某个原因。结论用于排优先级，不用于下定论。</div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA -->
+<section id="data">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">03 / 数据</span>
+      <h2>数据是一份<span class="accent">行为日志</span>，不是交易表</h2>
+      <p class="lead">原始数据来自 PostHog 的行为埋点，时间从 2025 年 9 月到 12 月，约 295.7 MB。每一行记录的是用户的一次动作，不是一笔订单。</p>
+      <p class="section-why"><b>为什么先看数据：</b>先确认数据能回答什么，避免用行为数据去解释收入、定价这类它回答不了的问题。</p>
+    </div>
+    <p class="small reveal" style="margin-top:-10px;margin-bottom:20px">PostHog 是记录用户在产品里点击、查看、运行等动作的工具；埋点就是产品里预先放好的记录点。</p>
+    <div class="pipeline reveal">
+      <div class="step"><div class="sn">STEP 01</div><div class="st">原始日志</div><div class="sd">409,287 行事件 · 4,774 个用户标识 · 约 295.7 MB</div></div>
+      <div class="step"><div class="sn">STEP 02</div><div class="st">清洗</div><div class="sd">修复列名、处理空值、统一类型，保留 12 个分析列。</div></div>
+      <div class="step"><div class="sn">STEP 03</div><div class="st">分析表</div><div class="sd">408,919 行有效事件 · 4,771 名用户 · 约 75.2 MB</div></div>
+      <div class="step"><div class="sn">STEP 04</div><div class="st">群体定义</div><div class="sd">跑通计算者 523 人；发布作品者 20 人。</div></div>
+    </div>
+    <div class="grid-8-4" style="margin-top:22px">
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>这份数据能回答什么，不能回答什么</h3><div class="sub">先把能力边界划清，后面的结论才可信</div></div><span class="panel-tag">SCOPE</span></div>
+        <table class="tbl">
+          <thead><tr><th>能回答</th><th>不能回答</th></tr></thead>
+          <tbody>
+            <tr><td>用户在哪些环节触达、流失</td><td>每用户收入、客单价、复购、成交总额</td></tr>
+            <tr><td>不同群体的行为结构差异</td><td>支付成功率、套餐转化</td></tr>
+            <tr><td>会话次数、回访与行为深度</td><td>定价是否过高</td></tr>
+            <tr><td>额度获取、消耗、超限的行为线索</td><td>用户为什么离开的动机</td></tr>
+          </tbody>
+        </table>
+        <p class="chart-note">缺订单号、金额、套餐、支付状态与工单反馈，因此付费与定价问题只能停在行为线索层。</p>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>三个必须记住的口径</h3><div class="sub">它们决定后面会不会算错</div></div></div>
+        <table class="tbl">
+          <tbody>
+            <tr><td><b>一条事件不等于一个用户</b></td><td>一个人会产生多条记录。做群体分析时先按 <span class="mono">person_id</span> 去重，否则人数会被放大。</td></tr>
+            <tr><td><b>空值不等于 0</b></td><td>空值表示没有记录，不是数值为零。聚合时用 <span class="mono">SUM</span> 自动跳过；分组时用 <span class="mono">COALESCE</span> 归为“空”。</td></tr>
+            <tr><td><b>credit 是平台额度币</b></td><td>不是货币。没有订单、金额、套餐字段，算不了收入；只能做额度行为线索。</td></tr>
+          </tbody>
+        </table>
+        <div class="callout blue" style="margin-bottom:0">完整清洗规则、列名修复和空值处理放在<a href="#appendix">附录 A</a>。主文只用结论：<b>408,919 条有效事件、4,771 名用户</b>。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUNNEL -->
+<section id="funnel">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">04 / 卡在哪</span>
+      <h2>第一步：先看用户<span class="accent">卡在哪一段</span></h2>
+      <p class="lead">把用户从进入产品到部署上线拆成 6 个节点。这里用的是触达漏斗：只要用户曾经做过这个动作，就算触达，不要求他按顺序走完。</p>
+      <p class="section-why"><b>为什么先做漏斗：</b>先定位断层，再决定后面的力气花在哪；否则容易一上来就分析一个不是主问题的问题。</p>
+    </div>
+    <div class="callout blue reveal">为什么不用严格时序漏斗？Zerve 的起步方式很多，用户可以跳步、回流。硬按一条直线算，会把真实用户误判成流失。两种口径的区别放在<a href="#appendix">附录 B</a>。</div>
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>用户触达漏斗</h3><div class="sub">6 个节点 · 触达口径 · 不要求严格先后</div></div><span class="panel-tag">PAGE 1</span></div>
+      <div class="chart-wrap" id="chart-funnel"></div>
+      <p class="chart-note">宽度按人数平方根缩放，以兼顾末级小样本的可读性；数值以标注为准。节点为触达口径，不要求严格先后。</p>
+    </div>
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>各节点人数与相邻转化率</h3><div class="sub">转化率 = 当前节点人数 ÷ 上一节点人数</div></div></div>
+      <table class="tbl">
+        <thead><tr><th>节点</th><th>人数</th><th>相对上一节点</th></tr></thead>
+        <tbody>
+          <tr><td>进入产品</td><td class="mono">4,771</td><td class="mono">—</td></tr>
+          <tr><td>完成注册</td><td class="mono">2,219</td><td class="mono">46.5%</td></tr>
+          <tr><td>创建计算块（建模块）</td><td class="mono">766</td><td class="mono">34.5%</td></tr>
+          <tr><td>跑通计算</td><td class="mono">523</td><td class="mono">68.3%</td></tr>
+          <tr><td>发布作品</td><td class="mono">20</td><td class="mono"><b class="red">3.8%</b></td></tr>
+          <tr><td>部署上线</td><td class="mono">10</td><td class="mono">50.0%</td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-bottom:0">最大断层在跑通 → 发布（<b>3.8%</b>），其次是注册 → 建模块（<b>34.5%</b>）。注册后的流失也值得关注，但它不是本次的主问题：即使跑通了，发布仍然只有 3.8%。</div>
+      <p class="chart-note">发布只有 20 人。后面所有关于发布者的结论，都受这个小样本限制。</p>
+    </div>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">05 / 谁</span>
+      <h2>第二步：发布的人，和只跑通的人，<span class="accent">差在哪</span></h2>
+      <p class="lead">先看两组人的画像。跑通计算者 523 人，发布作品者 20 人。两组人数相差约 26 倍，直接比事件条数会被大群体压过去，所以统一看占比和人均次数。</p>
+      <p class="section-why"><b>为什么先看画像：</b>先确认差异是不是来自国家、设备这类外部变量；如果不是，才值得继续往行为里找。</p>
+    </div>
+    <div class="callout blue reveal">两个指标先分清：<b>占比</b> = 某类事件在群体全部事件中的比例，回答“结构偏哪边”；<b>人均</b> = 总次数 ÷ 人数，回答“用得多不多”。</div>
+    <div class="grid-2">
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>国家 / 地区分布</h3><div class="sub">事件占比 · 剔除空值</div></div><span class="panel-tag">PAGE 1</span></div>
+        <div class="chart-wrap" id="chart-country"></div>
+        <p class="chart-note">发布者中 India 63.4%、Ireland 16.4%；跑通组 Netherlands 20.8%，但未进入发布者前列。样本仅 20 人，只作线索，不作因果结论。</p>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>操作系统分布</h3><div class="sub">客户端事件占比 · 已剔除 Linux 服务端上报</div></div><span class="panel-tag">PAGE 1</span></div>
+        <div class="chart-wrap" id="chart-os"></div>
+        <p class="chart-note">发布者 Mac 99.0%，跑通组 Mac 55.1% / Windows 44.2%。事件占比受重度用户影响；用户层面复核方向一致：发布者 16 / 20 有 Mac 事件，跑通组 204 / 523。</p>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>设备类型</h3><div class="sub">非空设备事件占比</div></div><span class="panel-tag">PAGE 1</span></div>
+        <div class="chart-wrap" id="chart-device"></div>
+        <p class="chart-note">两组均以 Desktop 为主（非空占比 &gt; 99%），移动端可忽略。设备不是解释发布差异的变量。</p>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-hd"><div><h3>Agent 工具调用结构</h3><div class="sub">仅统计有 tool_name 的事件</div></div><span class="panel-tag">PAGE 1</span></div>
+        <div class="chart-wrap" id="chart-tool"></div>
+        <p class="chart-note">两组 Coder Agent 均约 66%，工具结构几乎一致。工具维度不解释发布差异，这也是后续转向行为深度与回访分析的原因。</p>
+      </div>
+    </div>
+    <div class="callout reveal">四个常规画像维度，没有一个能单独解释发布。这本身是一个发现：问题不在“哪国人、用什么设备”，而在用户做了什么。</div>
+
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>行为结构 · 事件条数占比</h3><div class="sub">两群体 Top 15 并集，共 17 个事件；占比 = 事件条数 ÷ 群体总条数</div></div><span class="panel-tag">PAGE 2</span></div>
+      <div class="chart-wrap" id="chart-behavior-pct"></div>
+      <p class="chart-note">发布者的成品预览、手动跑块、登录回访、手动建块占比更高；未发布组更集中在附加额度与额度超限。</p>
+    </div>
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>行为强度 · 人均次数</h3><div class="sub">人均 = 事件条数 ÷ 群体人数；回答使用强度，不是金额</div></div><span class="panel-tag">PAGE 2</span></div>
+      <div class="chart-wrap" id="chart-behavior-perperson"></div>
+      <p class="chart-note">发布者在手动跑块（186 vs 20）、成品预览（214 vs 20）、登录回访（109 vs 12）、手动建块（43 vs 3.6）上数倍领先；未发布组在附加额度（48 vs 38）与超限（13 vs 7.5）上更集中。占比与人均均为行为口径。</p>
+    </div>
+    <div class="callout reveal">画像到这里只能说明：发布者是一群高频回访、反复预览和手动调试的重度用户。它回答不了“是重度导致发布，还是发布过程让人变重度”。下一步要拆行为顺序。</div>
+  </div>
+</section>
+
+<!-- DRILL -->
+<section id="drill">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">06 / 为什么</span>
+      <h2>第三步：把“为什么没发布”<span class="accent">拆成三层</span></h2>
+      <p class="lead">下钻对象是 523 名跑通者，其中 18 人发布过。另有 2 名发布者没有跑块记录，不纳入这个池子，所以下钻里的发布人数合计是 18，不是漏斗里的 20。</p>
+      <p class="section-why"><b>为什么分三层：</b>每一层只验证一个假设；上一层的答案成立，才进入下一层。这样能避免把多个原因混在一起讲。</p>
+    </div>
+    <div class="callout blue reveal">下钻方法：先定结果指标（发布率）和人群（523 名跑通者），每层选一个可能影响结果的维度分组，算各组发布率，找差异大的组，再继续拆。</div>
+
+    <!-- LAYER 1 -->
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>第一层：作品有没有做完整？</h3><div class="sub">按四类手动动作的完成个数分层，比较发布率</div></div><span class="panel-tag">假设 01</span></div>
+      <div class="grid-8-4">
+        <div>
+          <div class="chart-wrap" id="chart-action"></div>
+          <p class="chart-note">四类手动动作：手动建块、连线、预览成品、新建画布。做过几类，就记几个。</p>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>动作个数</th><th>人数</th><th>发布人数</th><th>发布率</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0</td><td class="mono">208</td><td class="mono">3</td><td class="mono">1.44%</td></tr>
+            <tr><td class="mono">1</td><td class="mono">126</td><td class="mono">1</td><td class="mono">0.79%</td></tr>
+            <tr><td class="mono">2</td><td class="mono">94</td><td class="mono">1</td><td class="mono">1.06%</td></tr>
+            <tr><td class="mono">3</td><td class="mono">59</td><td class="mono">2</td><td class="mono">3.39%</td></tr>
+            <tr><td class="mono">4</td><td class="mono">36</td><td class="mono">11</td><td class="mono"><b>30.56%</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="margin-bottom:0">0–2 个动作组发布率均 ≤1.06%；四类全做组跳到 <b>30.56%</b>。发布不是“跑通”的自然结果，而是多动作叠加的结果。</div>
+    </div>
+
+    <!-- LAYER 2 -->
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>第二层：没做完整的人，是没回来，还是不会做？</h3><div class="sub">零动作组 vs 有动作组；再按会话次数分层</div></div><span class="panel-tag">假设 02</span></div>
+      <p class="chart-note" style="margin-top:-6px">会话 = 一次连续使用；同一用户相邻两次操作间隔超过 30 分钟，就算一次新会话。</p>
+      <div class="grid-2">
+        <div>
+          <div class="chart-wrap" id="chart-sessions-group"></div>
+          <p class="chart-note">零动作组人均会话 2.64 次，有动作组 17.22 次。</p>
+        </div>
+        <div>
+          <div class="chart-wrap" id="chart-single-visit"></div>
+          <p class="chart-note">零动作组 53.8% 只来过一次，有动作组为 32.1%。</p>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:6px">
+        <div>
+          <div class="chart-wrap" id="chart-session-rate"></div>
+          <p class="chart-note">单次会话发布率 0.47%，3 次及以上 7.34%。</p>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>分组</th><th>人数</th><th>人均事件</th><th>人均会话</th><th>单次来访</th><th>发布率</th></tr></thead>
+          <tbody>
+            <tr><td>零手动动作组</td><td class="mono">208</td><td class="mono">311.3</td><td class="mono">2.64</td><td class="mono">53.8%</td><td class="mono">1.44%</td></tr>
+            <tr><td>有手动动作组</td><td class="mono">315</td><td class="mono">743.9</td><td class="mono">17.22</td><td class="mono">32.1%</td><td class="mono">4.76%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="margin-bottom:0">比“不会操作”更前置的卡点是<b>没回访</b>。过半零动作用户只来一次；单次会话发布率趋近于 0，多次回访的人发布率显著更高。</div>
+    </div>
+
+    <!-- LAYER 3 -->
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>第三层：第一次来做什么，能让人回来？</h3><div class="sub">按首次会话出现的行为分组，比较回访率与发布率</div></div><span class="panel-tag">假设 03</span></div>
+      <div class="grid-2">
+        <div>
+          <div class="chart-wrap" id="chart-first"></div>
+          <p class="chart-note">首次会话有建块：回访率 52.0%、发布率 3.96%，均为四类最高。</p>
+        </div>
+        <div>
+          <div class="chart-wrap" id="chart-exits"></div>
+          <p class="chart-note">单次会话用户离开前最后一个事件 Top：额度扣减 57 人，其次新手引导完成、全部跑块、块尺寸调整、手动跑块、成品预览关闭。单次会话中位停留约 10 分钟。</p>
+        </div>
+      </div>
+      <table class="tbl" style="margin-top:8px">
+        <thead><tr><th>首次会话行为</th><th>人数</th><th>回访率（会话 ≥2 次）</th><th>发布率</th></tr></thead>
+        <tbody>
+          <tr><td>有 Agent 对话</td><td class="mono">382</td><td class="mono">46.9%</td><td class="mono">1.83%</td></tr>
+          <tr><td>有跑块</td><td class="mono">377</td><td class="mono">43.5%</td><td class="mono">2.39%</td></tr>
+          <tr><td>有建块</td><td class="mono">227</td><td class="mono"><b>52.0%</b></td><td class="mono"><b>3.96%</b></td></tr>
+          <tr><td>有预览</td><td class="mono">113</td><td class="mono">49.6%</td><td class="mono">2.65%</td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-bottom:0">首次会话的<b>建块、预览</b>是留存钩子；只靠 Agent 对话和跑块留不住人。流失大多发生在首次会话早期，用户没走到建块 / 预览就离开。</div>
+    </div>
+
+    <!-- LOGIC CHAIN -->
+    <div class="tree reveal" style="margin-top:22px">
+      <div class="tree-top"><div class="node root"><div class="nt">结果</div><div class="nv">发布少：20 / 523</div><div class="nx">跑通 → 发布 3.8%</div></div></div>
+      <div class="tree-connector"></div>
+      <div class="tree-row-3">
+        <div class="branch"><div class="bh">第一层 · 作品完整度</div><div class="bt">动作深度不够</div><div class="bd">四类手动动作全做组发布率 30.56%；0–2 个动作组 ≤1.06%。</div></div>
+        <div class="branch"><div class="bh">第二层 · 回访</div><div class="bt">多数人只来一次</div><div class="bd">零动作组 53.8% 单次来访；单次会话发布率仅 0.47%。</div></div>
+        <div class="branch clear"><div class="bh">第三层 · 首次钩子</div><div class="bt">建块 / 预览促回访</div><div class="bd">首次会话有建块的回访率 52.0%、发布率 3.96%。</div></div>
+      </div>
+      <div class="tree-connector"></div>
+      <div class="branch hit"><div class="bh">替代解释检查</div><div class="bt">额度超限不是主卡点</div><div class="bd">有 / 无超限用户的发布率接近（约 2.8% vs 3.6%）；“超限集中在未发布组”主要是人数基数造成的表象。</div></div>
+    </div>
+    <div class="callout reveal">这些是观察到的相关关系，不是因果实验。20 名发布者样本很小，数据也没有记录用户为什么离开。结论用于排优先级，不用于下定论。</div>
+  </div>
+</section>
+
+<!-- CONCLUSION -->
+<section id="conclusion">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">07 / 结论</span>
+      <h2>结论：先修第一次会话，<br>再修回访，<span class="accent">最后才是发布路径</span></h2>
+      <p class="lead">把证据按“影响面 × 可干预性”排序。不是所有差异都值得马上做；先做能影响最多人的那一步。</p>
+      <p class="section-why"><b>为什么这样排序：</b>动作深度、回访、首次会话三层里，首次会话最靠前，也最容易被产品改动。</p>
+    </div>
+    <div class="panel reveal">
+      <div class="panel-hd"><div><h3>四条结论与对应证据</h3><div class="sub">结论只写到数据支持的位置</div></div><span class="panel-tag">FINDINGS</span></div>
+      <table class="tbl">
+        <thead><tr><th>结论</th><th>支撑证据</th><th>对业务意味着什么</th></tr></thead>
+        <tbody>
+          <tr><td>发布卡在“跑通 → 发布”</td><td>523 人跑通，20 人发布，3.8%</td><td>先盯末端，但根因要往前找</td></tr>
+          <tr><td>根因更像“没回访”，不是“不会操作”</td><td>单次会话发布率 0.47%；3 次及以上 7.34%</td><td>回访是发布的前置指标</td></tr>
+          <tr><td>发布依赖多动作叠加</td><td>0–2 个动作组 ≤1.06%；4 个动作 30.56%</td><td>发布路径要清单化，别让用户停在半成品</td></tr>
+          <tr><td>额度不是主卡点</td><td>有 / 无超限发布率 2.8% vs 3.6%</td><td>暂缓用加额度拉发布</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="recs reveal" style="margin-top:18px">
+      <div class="rec"><div class="rn">01</div><div><h4>首次会话把用户推到“建块 + 预览”</h4><p><b>为什么：</b>首次会话有建块的回访率 52.0%、发布率 3.96%，是四类行为里最高的。<br><b>做什么：</b>把新手引导的目标从“完成引导”改成“完成第一个块并预览输出”，用模板化任务减少从对话到手动编排的跳步。<br><b>看什么：</b>首次会话建块率、次日回访率。</p><div class="prio">PRIORITY · P0 · 首次会话建块率 / 次日回访率</div></div></div>
+      <div class="rec"><div class="rn">02</div><div><h4>把回访当成发布的前置指标</h4><p><b>为什么：</b>单次会话发布率只有 0.47%，3 次及以上升到 7.34%。<br><b>做什么：</b>对 24 小时、72 小时未回访的用户做触达，比如模板推荐、上次画布提醒。<br><b>看什么：</b>2 次及以上会话占比、发布率。</p><div class="prio">PRIORITY · P0 · 多次会话占比 / 发布率</div></div></div>
+      <div class="rec"><div class="rn">03</div><div><h4>把发布路径清单化</h4><p><b>为什么：</b>0–2 个动作组发布率均 ≤1.06%，四类动作全做组跳到 30.56%。<br><b>做什么：</b>把发布拆成“建块 → 连线 → 预览 → 发布”的进度清单，让用户看到还差哪一步；对停在 2–3 个动作的用户做针对性提示。<br><b>看什么：</b>四类动作完成率、发布转化。</p><div class="prio">PRIORITY · P1 · 四类动作完成率 / 发布转化</div></div></div>
+      <div class="rec"><div class="rn">04</div><div><h4>暂缓用“加额度”拉发布</h4><p><b>为什么：</b>有 / 无超限用户的发布率接近（约 2.8% vs 3.6%），现有数据不足以支持“加额度就能提升发布”。<br><b>做什么：</b>先补埋点验证额度与发布的真实关系，再决定是否调额。<br><b>看什么：</b>超限 / 预警用户的发布率对比。</p><div class="prio">PRIORITY · P1 · 超限 / 预警用户发布率对比</div></div></div>
+    </div>
+    <div class="callout blue reveal">如果只能做一件事：先做首次会话的建块和预览。它同时影响回访和发布，是当前证据链里最靠前的可干预点。</div>
+
+    <div class="panel reveal" style="margin-top:18px">
+      <div class="panel-hd"><div><h3>下一步怎么验证</h3><div class="sub">把相关关系变成可检验的假设</div></div><span class="panel-tag">NEXT</span></div>
+      <table class="tbl">
+        <thead><tr><th>动作</th><th>怎么验证</th><th>看什么指标</th></tr></thead>
+        <tbody>
+          <tr><td>首次会话改造</td><td>做 A/B 或前后对比：一组完成第一个块并预览，一组保持原引导</td><td>首次会话建块率、次日 / 7 日回访率、发布率</td></tr>
+          <tr><td>补关键埋点</td><td>发布按钮曝光 / 点击 / 放弃、运行报错、页面停留时长</td><td>发布环节的流失位置、放弃原因</td></tr>
+          <tr><td>扩大样本复核</td><td>发布者只有 20 人，等样本增加后重跑画像与下钻</td><td>结论是否稳定、是否出现新的高影响变量</td></tr>
+        </tbody>
+      </table>
+      <div class="callout" style="margin-bottom:0">分析局限与待补数据清单放在<a href="#appendix">附录 F</a>。这份报告能排优先级，但不能替代实验。</div>
+    </div>
+  </div>
+</section>
+
+<!-- APPENDIX -->
+<section id="appendix">
+  <div class="container">
+    <div class="section-hd reveal">
+      <span class="index">08 / 附录</span>
+      <h2>技术细节与<span class="accent">复算说明</span></h2>
+      <p class="lead">主文只保留业务判断；下面是清洗、SQL、建模和口径细节，供复核。</p>
+      <p class="section-why"><b>为什么放在附录：</b>技术细节会影响结论是否成立，但不应该挡在主叙事前面。</p>
+    </div>
+    <div class="appendix reveal">
+      <details class="appendix-item">
+        <summary>附录 A · 数据清洗与口径</summary>
+        <div class="appendix-body">
+          <h4>五个容易算错的地方</h4>
+          <table class="tbl">
+            <thead><tr><th>字段 / 现象</th><th>正确判断</th><th>对分析的影响</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">created_at</td><td>事件入库时间，不是注册时间</td><td>注册日要取首条 <span class="mono">sign_up</span> / <span class="mono">new_user_created</span> 的 <span class="mono">event_time</span></td></tr>
+              <tr><td class="mono">credit</td><td>平台额度币，不是货币</td><td>不能计算 ARPU、客单价、GMV；只能做额度行为代理</td></tr>
+              <tr><td class="mono">os = Linux</td><td>后端服务器上报，不是用户设备</td><td>做用户设备画像时必须剔除，否则会高估 Linux 占比</td></tr>
+              <tr><td>空值</td><td>空 ≠ 0</td><td>聚合用 <span class="mono">SUM</span> 自动跳过；分组画图用 <span class="mono">COALESCE</span> 归为“(空)”</td></tr>
+              <tr><td>额度两列</td><td><span class="mono">credit_amount</span> 记主额度；<span class="mono">credits_used</span> 列记附加额度</td><td>两列不能混用；额度分析必须对金额求和，不能数事件条数</td></tr>
+            </tbody>
+          </table>
+
+          <h4>清洗动作与结果</h4>
+          <table class="tbl">
+            <thead><tr><th>问题</th><th>处理方式</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td>MySQL 1059：标识符过长</td><td class="mono">两列缩为 net_timing / web_vitals</td><td>可导入</td></tr>
+              <tr><td>列名含 $、点号</td><td class="mono">特殊字符替换为下划线，撞名加 _2</td><td>SQL 引用稳定</td></tr>
+              <tr><td>原始列过多</td><td>只保留 12 个分析列</td><td>75.2 MB</td></tr>
+              <tr><td>关键列为空</td><td class="mono">剔除 person_id / event / event_time 为空</td><td>−368 行</td></tr>
+              <tr><td>完全重复行</td><td class="mono">去重</td><td>0 行</td></tr>
+              <tr><td>类型不一致</td><td class="mono">时间与额度字段转类型</td><td>可聚合、可比较</td></tr>
+            </tbody>
+          </table>
+
+          <h4>12 个分析列</h4>
+          <p class="small"><span class="mono">person_id</span>、<span class="mono">created_at</span>、<span class="mono">event</span>、<span class="mono">event_time</span>、<span class="mono">pathname</span>、<span class="mono">referrer_domain</span>、<span class="mono">os</span>、<span class="mono">device_type</span>、<span class="mono">country</span>、<span class="mono">tool_name</span>、<span class="mono">credit_amount</span>、<span class="mono">credits_used</span></p>
+          <div class="callout blue" style="margin-bottom:0">主键不是 <span class="mono">person_id</span>：一人多条事件。分析粒度是“事件行”；做群体分析时先 <span class="mono">GROUP BY person_id</span> 去重，否则自连接会把行数放大。</div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 B · 漏斗 SQL 与两种口径</summary>
+        <div class="appendix-body">
+          <h4>两种漏斗口径</h4>
+          <table class="tbl">
+            <thead><tr><th>口径</th><th>写法</th><th>适用</th></tr></thead>
+            <tbody>
+              <tr><td>严格时序漏斗</td><td>后一步 CASE 先引用上一步标记，并比较 <span class="mono">event_time</span> 先后</td><td>真正走完线性路径的人；本数据不典型</td></tr>
+              <tr><td>触达漏斗</td><td>只判断节点是否触达（<span class="mono">IS NOT NULL</span>），不要求先后</td><td>参与度统计；本项目主口径</td></tr>
+            </tbody>
+          </table>
+
+          <h4>最初的反常与根因</h4>
+          <table class="tbl">
+            <thead><tr><th>现象</th><th>根因</th><th>修正</th></tr></thead>
+            <tbody>
+              <tr><td>跑通计算人数 &gt; 创建模块</td><td>建块只取手动 <span class="mono">block_create</span>（窄口径），跑块含模板 / Agent 多事件（宽口径）</td><td>统一节点口径，漏斗改用宽口径</td></tr>
+              <tr><td>末端发布 / 部署为 0</td><td>子查询未先按 <span class="mono">person_id</span> 聚合就自连接，行数膨胀</td><td>CTE 先 <span class="mono">GROUP BY person_id</span> 再 JOIN</td></tr>
+              <tr><td>严格时序下末端塌陷</td><td>产品路径非线性，用户可跳步、回流</td><td>主口径改为触达漏斗，严格时序仅作参考</td></tr>
+            </tbody>
+          </table>
+
+          <h4>漏斗口径 SQL</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">funnel_flags.sql</span><span class="lang">SQL · 可复制</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH flags AS (
+  SELECT person_id,
+         MAX(event IN ('sign_up', 'new_user_created')) AS registered,
+         MAX(event IN ('block_create', 'agent_block_created',
+                       'agent_tool_call_create_block_tool')) AS created_block,
+         MAX(event IN ('run_block', 'run_all_blocks')) AS ran,
+         MAX(event IN ('app_publish',
+                       'canvas_publish_to_community')) AS published,
+         MAX(event IN ('hosted_apps_deploy', 'api_deploy')) AS deployed
+  FROM zerve_analysis
+  GROUP BY person_id
+)
+SELECT COUNT(*)              AS traffic,
+       SUM(registered)       AS registered_users,
+       SUM(created_block)    AS block_users,
+       SUM(ran)              AS run_users,
+       SUM(published)        AS published_users,
+       SUM(deployed)         AS deployed_users
+FROM flags;</pre>
+          </div>
+          <p class="chart-note">关键点：先在 <span class="mono">flags</span> CTE 里把每个用户压成一行，再做汇总。这样每个节点的人数都是去重用户数，不会被一对多事件放大。</p>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 C · 会话切分 SQL</summary>
+        <div class="appendix-body">
+          <div class="code code--scroll">
+            <div class="code-hd"><span class="fn">sessionize.sql</span><span class="lang">SQL · 可滚动</span><button class="copy-btn">复制</button></div>
+<pre class="sql">WITH base AS (
+  SELECT person_id, event, event_time,
+         os, device_type, country, tool_name
+  FROM zerve_analysis
+  WHERE person_id IS NOT NULL
+    AND event IS NOT NULL
+    AND event_time IS NOT NULL
+),
+lagged AS (
+  SELECT b.*,
+         LAG(event_time) OVER (
+           PARTITION BY person_id ORDER BY event_time
+         ) AS prev_time
+  FROM base b
+),
+sessioned AS (
+  SELECT l.*,
+         SUM(CASE
+               WHEN prev_time IS NULL
+                 OR TIMESTAMPDIFF(MINUTE, prev_time, event_time) > 30
+               THEN 1 ELSE 0
+             END) OVER (
+           PARTITION BY person_id
+           ORDER BY event_time
+           ROWS UNBOUNDED PRECEDING
+         ) AS sid
+  FROM lagged l
+)
+SELECT person_id, sid,
+       COUNT(*) AS events,
+       MIN(event_time) AS session_start,
+       MAX(event_time) AS session_end
+FROM sessioned
+GROUP BY person_id, sid;</pre>
+          </div>
+          <div class="code-tags">
+            <span class="chip">CTE 分层</span><span class="chip">LAG 取上一事件</span>
+            <span class="chip a">30 分钟会话切分</span><span class="chip">窗口累加</span><span class="chip">防行数膨胀</span>
+          </div>
+          <p class="chart-note">先在 <span class="mono">base</span> 层过滤关键列为空的行，再在 <span class="mono">lagged</span> 层取上一事件时间，最后用窗口累加生成会话编号。避免在同层 SELECT 里重复引用窗口别名。</p>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 D · Power BI 建模与 DAX</summary>
+        <div class="appendix-body">
+          <h4>取数与建模手段</h4>
+          <table class="tbl">
+            <thead><tr><th>问题</th><th>SQL / BI 手段</th><th>产出</th></tr></thead>
+            <tbody>
+              <tr><td>列名超长、含特殊字符</td><td class="mono">重命名 + 下划线化 + 撞名 _2</td><td>可导入 MySQL</td></tr>
+              <tr><td>事件语义不统一</td><td class="mono">CASE WHEN 分组 + 事件字典</td><td>业务动作口径</td></tr>
+              <tr><td>子查询自连接导致行数膨胀</td><td class="mono">CTE 先 GROUP BY person_id 再 JOIN</td><td>一人一行，防重复计数</td></tr>
+              <tr><td>会话切分</td><td class="mono">LAG + TIMESTAMPDIFF + 窗口累加</td><td>会话编号 sid</td></tr>
+              <tr><td>手动动作深度</td><td class="mono">MAX(CASE WHEN event IN (...) THEN 1 ELSE 0 END) 四类相加</td><td>动作个数 0–4</td></tr>
+              <tr><td>两组人数差 26 倍，绝对条数不可比</td><td class="mono">占比 / 人均 / COUNT(DISTINCT person_id)</td><td>可比指标</td></tr>
+              <tr><td>Power BI 多群体对比</td><td class="mono">segment + dim + value 长表 + 切片器</td><td>一张表切换维度</td></tr>
+              <tr><td>群体内占比</td><td class="mono">DIVIDE + CALCULATE + ALLEXCEPT</td><td>组内结构占比</td></tr>
+              <tr><td>Top N 行为</td><td class="mono">窗口排序 + Top N 筛选 + “其他”归并</td><td>Top 行为分布</td></tr>
+            </tbody>
+          </table>
+
+          <h4>DAX 示例</h4>
+          <div class="code">
+            <div class="code-hd"><span class="fn">measures.dax</span><span class="lang">DAX</span><button class="copy-btn">复制</button></div>
+<pre>事件条数 = COUNTROWS('对比表')
+
+群体内占比 =
+DIVIDE(
+    COUNTROWS('对比表'),
+    CALCULATE(
+        COUNTROWS('对比表'),
+        ALLEXCEPT('对比表', '对比表'[segment])
+    )
+)</pre>
+          </div>
+          <p class="chart-note"><span class="mono">ALLEXCEPT</span> 只保留群体筛选、去掉取值筛选，分母即为该群体总条数；格式设为百分比、保留 1 位小数。</p>
+
+          <h4>图型选择</h4>
+          <table class="tbl">
+            <thead><tr><th>场景</th><th>图型</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>类别少（≤6–7）、看整体结构构成</td><td>100% 堆积条形图</td><td>Y = segment，图例 = 取值，X = pct</td></tr>
+              <tr><td>类别多（event、tool_name 长列表）、看逐项差异</td><td>簇状条形图 + Top N</td><td>Y = 取值，X = pct / cnt，图例 = segment；其余归“其他”</td></tr>
+              <tr><td>单群体内部结构</td><td>环形图 / 饼图</td><td>两组对比不推荐</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 E · 能力清单与方法论</summary>
+        <div class="appendix-body">
+          <div class="code-tags" style="margin-top:18px">
+            <span class="chip">多表 / 单表聚合</span><span class="chip">CTE 链式建模</span><span class="chip">窗口函数</span>
+            <span class="chip">LAG</span><span class="chip">ROW_NUMBER</span><span class="chip">条件聚合 Pivot</span>
+            <span class="chip">会话切分</span><span class="chip">长表建模</span><span class="chip">DAX DIVIDE / ALLEXCEPT</span>
+            <span class="chip a">口径设计</span><span class="chip a">防行数膨胀</span><span class="chip a">分层下钻</span>
+          </div>
+          <div class="grid-3" style="margin-top:18px">
+            <div class="branch clear"><div class="bh">方法论 01</div><div class="bt">先认清数据本质</div><div class="bd">事件日志与交易数据不同，决定了哪些指标能算、哪些不能算。</div></div>
+            <div class="branch clear"><div class="bh">方法论 02</div><div class="bt">漏斗先分口径</div><div class="bd">严格时序漏斗回答“谁走完”；触达漏斗回答“谁参与”。</div></div>
+            <div class="branch clear"><div class="bh">方法论 03</div><div class="bt">对比先归一化</div><div class="bd">占比看结构，人均看强度；人数基数不同，绝对条数不可直接比。</div></div>
+            <div class="branch"><div class="bh">方法论 04</div><div class="bt">下钻按顺序</div><div class="bd">结果指标 → 分组找差异 → 拆差异组 → 标注边界。</div></div>
+            <div class="branch"><div class="bh">方法论 05</div><div class="bt">三种口径分开</div><div class="bd">条数、人数、金额是三件事；额度必须求和金额，不能数事件。</div></div>
+            <div class="branch"><div class="bh">方法论 06</div><div class="bt">结论带边界</div><div class="bd">小样本、缺失字段、相关非因果，都要在结论旁边写清楚。</div></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="appendix-item">
+        <summary>附录 F · 局限与待补埋点</summary>
+        <div class="appendix-body">
+          <table class="tbl">
+            <thead><tr><th>当前回答不了</th><th>建议补的埋点 / 数据</th></tr></thead>
+            <tbody>
+              <tr><td>为什么 10 分钟内离开、具体卡在哪一步</td><td>运行报错事件与错误类型、页面停留时长</td></tr>
+              <tr><td>发布按钮是否曝光、是否点击、点击后为何放弃</td><td>发布按钮曝光 / 点击 / 放弃事件</td></tr>
+              <tr><td>定价是否过高、付费转化为何低</td><td>订单、金额、套餐、支付失败、工单反馈</td></tr>
+              <tr><td>引流人群是否匹配</td><td>渠道质量与后续转化数据</td></tr>
+            </tbody>
+          </table>
+          <div class="callout blue" style="margin-bottom:0">结论边界：这是行为日志分析，不是因果实验；发布者仅 20 人，画像与行为差异只作方向性判断。真正要回答“为什么”，需要补体验类与支付类字段。</div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="maker-note"><span class="maker-label">制作说明</span><span class="maker-text">本页<b class="maker-own">图表与数据分析均由本人完成</b>；<b class="maker-ai">AI 仅用于网站搭建</b>。</span></div>
+  </div>
+  <div class="container foot-grid">
+    <div><h5>DATA SOURCE</h5><p>Zerve.ai PostHog 行为埋点（2025-09 → 2025-12）</p><p>409,287 原始事件 → 408,919 有效事件 / 4,771 用户</p></div>
+    <div><h5>METHOD</h5><p>清洗 · 口径设计 · 漏斗 · 群体画像 · 三层下钻</p><p>所有指标均可由 12 列分析表复算</p></div>
+    <div><h5>NOTE</h5><p class="foot-meta">图表以 zerve.pbix 为主体复现；<br>页面为静态站点，离线可用。发布者仅 20 人，<br>相关结论为方向性判断。</p></div>
+  </div>
+  <div class="container" style="margin-top:28px"><p class="foot-meta">© 2026 · Zerve 用户行为分析 · MySQL · Power BI · SVG · GSAP</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/ScrollTrigger.min.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
